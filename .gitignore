@@ -1,0 +1,7 @@
+# secrets & local state
+config.php
+install.lock
+# user uploads (keep folder + protection)
+uploads/*
+!uploads/.htaccess
+.DS_Store

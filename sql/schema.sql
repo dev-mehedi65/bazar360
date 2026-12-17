@@ -1,0 +1,309 @@
+-- BAZAR360 — MySQL / MariaDB schema (utf8mb4)
+SET NAMES utf8mb4;
+SET FOREIGN_KEY_CHECKS = 0;
+
+CREATE TABLE IF NOT EXISTS users (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  email VARCHAR(190) NOT NULL UNIQUE,
+  password_hash VARCHAR(255) NOT NULL,
+  name VARCHAR(120) DEFAULT '',
+  phone VARCHAR(30) DEFAULT '',
+  address VARCHAR(255) DEFAULT '',
+  role ENUM('customer','merchant','observer','moderator','admin') NOT NULL DEFAULT 'customer',
+  is_merchant TINYINT(1) NOT NULL DEFAULT 0,
+  points INT NOT NULL DEFAULT 0,
+  status ENUM('active','blocked') NOT NULL DEFAULT 'active',
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS settings (
+  k VARCHAR(80) PRIMARY KEY,
+  v MEDIUMTEXT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Notices, banners, sliders, ads, popups — everything admins/moderators can change without code
+CREATE TABLE IF NOT EXISTS notices (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  placement VARCHAR(40) NOT NULL DEFAULT 'top_alert',
+  title_bn VARCHAR(255) DEFAULT '',
+  title_en VARCHAR(255) DEFAULT '',
+  body_bn TEXT,
+  body_en TEXT,
+  image VARCHAR(255) DEFAULT '',
+  bg VARCHAR(120) DEFAULT '',
+  link VARCHAR(255) DEFAULT '',
+  sort INT NOT NULL DEFAULT 0,
+  active TINYINT(1) NOT NULL DEFAULT 1,
+  starts_at DATE NULL,
+  ends_at DATE NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS features (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  name_bn VARCHAR(120), name_en VARCHAR(120),
+  icon VARCHAR(20) DEFAULT '', image VARCHAR(255) DEFAULT '',
+  tint VARCHAR(30) DEFAULT 'tint-green', link VARCHAR(120) DEFAULT '',
+  sort INT NOT NULL DEFAULT 0, active TINYINT(1) NOT NULL DEFAULT 1
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS markets (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  name_bn VARCHAR(150), name_en VARCHAR(150),
+  union_name VARCHAR(200) DEFAULT '', market_type VARCHAR(100) DEFAULT '', note VARCHAR(255) DEFAULT '',
+  upazila VARCHAR(100) DEFAULT 'Bheramara', district VARCHAR(100) DEFAULT 'Kushtia',
+  photo VARCHAR(255) DEFAULT '', lat DECIMAL(10,7) NULL, lng DECIMAL(10,7) NULL,
+  sort INT NOT NULL DEFAULT 0, active TINYINT(1) NOT NULL DEFAULT 1
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS categories (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  kind ENUM('bazar','shop') NOT NULL DEFAULT 'bazar',
+  name_bn VARCHAR(120), name_en VARCHAR(120), icon VARCHAR(20) DEFAULT '',
+  sort INT NOT NULL DEFAULT 0, active TINYINT(1) NOT NULL DEFAULT 1
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Bazar commodities (rice, potato…) with government (DAM) rates
+CREATE TABLE IF NOT EXISTS items (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  category_id INT UNSIGNED NULL,
+  name_bn VARCHAR(150), name_en VARCHAR(150),
+  unit VARCHAR(40) DEFAULT 'কেজি', unit_en VARCHAR(40) DEFAULT 'kg',
+  photo VARCHAR(255) DEFAULT '',
+  gov_min DECIMAL(10,2) NULL, gov_max DECIMAL(10,2) NULL, gov_varieties INT NULL, gov_date DATE NULL,
+  probable_price DECIMAL(10,2) NULL,
+  sort INT NOT NULL DEFAULT 0, active TINYINT(1) NOT NULL DEFAULT 1
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS price_reports (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  item_id INT UNSIGNED NULL, item_name VARCHAR(150) DEFAULT '',
+  market_id INT UNSIGNED NULL, user_id INT UNSIGNED NULL,
+  price_min DECIMAL(10,2) NOT NULL, price_max DECIMAL(10,2) NULL,
+  photo VARCHAR(255) DEFAULT '', video VARCHAR(255) DEFAULT '',
+  status ENUM('pending','verified','rejected') NOT NULL DEFAULT 'pending',
+  reported_on DATE NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY (item_id), KEY (market_id), KEY (status, reported_on)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS shops (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  owner_id INT UNSIGNED NULL,
+  name VARCHAR(150) NOT NULL, market_id INT UNSIGNED NULL,
+  kind ENUM('shop','farmer','restaurant','pharmacy') NOT NULL DEFAULT 'shop',
+  phone VARCHAR(30) DEFAULT '', address VARCHAR(255) DEFAULT '', photo VARCHAR(255) DEFAULT '',
+  description TEXT,
+  status ENUM('pending','approved','blocked') NOT NULL DEFAULT 'pending',
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS products (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  shop_id INT UNSIGNED NULL,
+  category_id INT UNSIGNED NULL,
+  name_bn VARCHAR(190), name_en VARCHAR(190),
+  description TEXT,
+  unit VARCHAR(40) DEFAULT 'টি', unit_en VARCHAR(40) DEFAULT 'pc',
+  price DECIMAL(10,2) NOT NULL DEFAULT 0, old_price DECIMAL(10,2) NULL,
+  photo VARCHAR(255) DEFAULT '', icon VARCHAR(20) DEFAULT '',
+  stock INT NULL,
+  is_demo TINYINT(1) NOT NULL DEFAULT 0, demo_shop VARCHAR(150) DEFAULT '',
+  featured TINYINT(1) NOT NULL DEFAULT 0, is_offer TINYINT(1) NOT NULL DEFAULT 0,
+  status ENUM('pending','approved','hidden') NOT NULL DEFAULT 'approved',
+  sort INT NOT NULL DEFAULT 0,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS food_items (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  restaurant_bn VARCHAR(150), restaurant_en VARCHAR(150), restaurant_line VARCHAR(190) DEFAULT '',
+  area VARCHAR(100) DEFAULT 'Bheramara',
+  name_bn VARCHAR(150), name_en VARCHAR(150),
+  price DECIMAL(10,2) NOT NULL DEFAULT 0, unit VARCHAR(40) DEFAULT 'প্লেট', unit_en VARCHAR(40) DEFAULT 'plate',
+  photo VARCHAR(255) DEFAULT '', is_demo TINYINT(1) NOT NULL DEFAULT 0,
+  sort INT NOT NULL DEFAULT 0, active TINYINT(1) NOT NULL DEFAULT 1
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS coupons (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  code VARCHAR(40) UNIQUE,
+  name_bn VARCHAR(120), name_en VARCHAR(120),
+  terms_bn VARCHAR(255) DEFAULT '', terms_en VARCHAR(255) DEFAULT '',
+  value DECIMAL(10,2) NOT NULL DEFAULT 0, min_spend DECIMAL(10,2) NOT NULL DEFAULT 0,
+  valid_until DATE NULL, coming_soon TINYINT(1) NOT NULL DEFAULT 0,
+  active TINYINT(1) NOT NULL DEFAULT 1, sort INT NOT NULL DEFAULT 0
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS delivery_tiers (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  min_spend DECIMAL(10,2) NOT NULL, discount DECIMAL(10,2) NOT NULL,
+  active TINYINT(1) NOT NULL DEFAULT 1
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS user_coupons (
+  user_id INT UNSIGNED NOT NULL, coupon_key VARCHAR(60) NOT NULL,
+  collected_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, used_order_id INT UNSIGNED NULL,
+  PRIMARY KEY (user_id, coupon_key)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS orders (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  code VARCHAR(30) NOT NULL UNIQUE,
+  user_id INT UNSIGNED NULL,
+  kind ENUM('shop','buyforme','parcel','medicine','food') NOT NULL DEFAULT 'shop',
+  status VARCHAR(30) NOT NULL DEFAULT 'placed',
+  shop_id INT UNSIGNED NULL, market_id INT UNSIGNED NULL,
+  items_json MEDIUMTEXT,
+  subtotal DECIMAL(10,2) NOT NULL DEFAULT 0, delivery_fee DECIMAL(10,2) NOT NULL DEFAULT 0,
+  discount DECIMAL(10,2) NOT NULL DEFAULT 0, total DECIMAL(10,2) NOT NULL DEFAULT 0,
+  coupon_code VARCHAR(40) DEFAULT '',
+  payment_method VARCHAR(20) DEFAULT 'cod', trx_id VARCHAR(60) DEFAULT '',
+  name VARCHAR(120) DEFAULT '', phone VARCHAR(30) DEFAULT '', address VARCHAR(255) DEFAULT '',
+  note TEXT, photo VARCHAR(255) DEFAULT '', meta_json TEXT,
+  otp VARCHAR(8) DEFAULT '',
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY (user_id), KEY (kind, status)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS order_events (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  order_id INT UNSIGNED NOT NULL, status VARCHAR(30) NOT NULL, note VARCHAR(255) DEFAULT '',
+  by_user INT UNSIGNED NULL, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY (order_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS lists (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  user_id INT UNSIGNED NOT NULL,
+  kind ENUM('list','wishlist','recurring') NOT NULL DEFAULT 'list',
+  name VARCHAR(150) DEFAULT '', items_json MEDIUMTEXT, budget DECIMAL(10,2) NULL,
+  schedule VARCHAR(20) DEFAULT '', next_date DATE NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS secondhand (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  user_id INT UNSIGNED NULL, title VARCHAR(190) NOT NULL, title_en VARCHAR(190) DEFAULT '', details TEXT,
+  price DECIMAL(10,2) NULL, market_id INT UNSIGNED NULL, photos_json TEXT,
+  is_demo TINYINT(1) NOT NULL DEFAULT 0,
+  status ENUM('pending','live','sold','hidden') NOT NULL DEFAULT 'live',
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS jobs (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  user_id INT UNSIGNED NULL,
+  title_bn VARCHAR(190), title_en VARCHAR(190), meta_bn VARCHAR(190) DEFAULT '', meta_en VARCHAR(190) DEFAULT '',
+  description TEXT, salary VARCHAR(60) DEFAULT '', positions INT DEFAULT 1, phone VARCHAR(30) DEFAULT '',
+  is_demo TINYINT(1) NOT NULL DEFAULT 0,
+  status ENUM('pending','live','closed') NOT NULL DEFAULT 'live',
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS job_applications (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  job_id INT UNSIGNED NOT NULL, user_id INT UNSIGNED NULL,
+  name VARCHAR(120), experience TEXT, phone VARCHAR(30) DEFAULT '',
+  status ENUM('new','accepted','rejected') NOT NULL DEFAULT 'new',
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS posts (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  user_id INT UNSIGNED NULL, title VARCHAR(190), body TEXT,
+  status ENUM('live','hidden') NOT NULL DEFAULT 'live',
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS pages (
+  slug VARCHAR(60) PRIMARY KEY,
+  title_bn VARCHAR(190), title_en VARCHAR(190),
+  sub_bn VARCHAR(255) DEFAULT '', sub_en VARCHAR(255) DEFAULT '',
+  body_bn MEDIUMTEXT, body_en MEDIUMTEXT,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS festival_lists (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  title_bn VARCHAR(190), title_en VARCHAR(190), desc_bn VARCHAR(255), desc_en VARCHAR(255),
+  items_text TEXT, sort INT NOT NULL DEFAULT 0, active TINYINT(1) NOT NULL DEFAULT 1
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS faqs (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  category VARCHAR(30) DEFAULT 'other',
+  q_bn VARCHAR(255), q_en VARCHAR(255), a_bn TEXT, a_en TEXT,
+  sort INT NOT NULL DEFAULT 0, active TINYINT(1) NOT NULL DEFAULT 1
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS tickets (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  user_id INT UNSIGNED NULL, category VARCHAR(30) DEFAULT 'other', order_code VARCHAR(30) DEFAULT '',
+  message TEXT, reply TEXT,
+  status ENUM('open','in_progress','resolved') NOT NULL DEFAULT 'open',
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS chat_messages (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  thread VARCHAR(60) NOT NULL, sender_id INT UNSIGNED NULL, is_staff TINYINT(1) NOT NULL DEFAULT 0,
+  body TEXT, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY (thread)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS notifications (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  user_id INT UNSIGNED NULL, -- NULL = everyone
+  title VARCHAR(190), body VARCHAR(500) DEFAULT '', link VARCHAR(190) DEFAULT '',
+  is_read TINYINT(1) NOT NULL DEFAULT 0,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY (user_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS points_ledger (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  user_id INT UNSIGNED NOT NULL, points INT NOT NULL, reason VARCHAR(190) DEFAULT '',
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS observer_tasks (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  title VARCHAR(190), details TEXT, market_id INT UNSIGNED NULL,
+  points INT NOT NULL DEFAULT 5, assigned_to INT UNSIGNED NULL,
+  status ENUM('open','taken','done') NOT NULL DEFAULT 'open',
+  due_date DATE NULL, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS khata_entries (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  user_id INT UNSIGNED NOT NULL,
+  kind ENUM('customer_due','due_paid','supplier_bill','supplier_paid','stock_in','stock_out') NOT NULL,
+  party VARCHAR(150) DEFAULT '', amount DECIMAL(12,2) NOT NULL DEFAULT 0, qty DECIMAL(12,2) NULL,
+  note VARCHAR(255) DEFAULT '', entry_date DATE NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY (user_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS parcel_rates (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  dest_bn VARCHAR(100), dest_en VARCHAR(100),
+  batch_bn VARCHAR(60), batch_en VARCHAR(60), express_bn VARCHAR(60), express_en VARCHAR(60),
+  instant_bn VARCHAR(60), instant_en VARCHAR(60),
+  batch_fee DECIMAL(10,2) NULL, express_fee DECIMAL(10,2) NULL, instant_fee DECIMAL(10,2) NULL,
+  sort INT NOT NULL DEFAULT 0, active TINYINT(1) NOT NULL DEFAULT 1
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS medicines (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  name_bn VARCHAR(150), name_en VARCHAR(150), sort INT NOT NULL DEFAULT 0, active TINYINT(1) NOT NULL DEFAULT 1
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS admin_log (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  user_id INT UNSIGNED NULL, action VARCHAR(60), target VARCHAR(120),
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+SET FOREIGN_KEY_CHECKS = 1;
